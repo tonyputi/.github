@@ -59,7 +59,7 @@ Semantic release uses a GitHub App (not PAT) for token generation:
 
 ## Common Commands
 
-This repository has no build/test commands. Releases are triggered automatically on push to `main` via `release.yml`.
+Run `node --test tests/*.test.cjs` for workflow contract and shell regression tests. Run YAML lint and ShellCheck for affected workflows/scripts. Releases are triggered automatically on push to `main` via `release.yml`.
 
 ## Testing Changes
 

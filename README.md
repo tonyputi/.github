@@ -90,6 +90,72 @@ jobs:
 
 ---
 
+### Test PHP App
+
+Runs a named Composer script for Laravel, Lumen or generic Composer projects.
+The defaults remain PHP 8.4, `composer test`, no Node build, and the `testing`
+GitHub environment. Existing App-authenticated callers and their default test
+check names remain unchanged.
+
+For a public package that only needs Composer validation:
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  composer:
+    uses: tonyputi/.github/.github/workflows/test-php-app.yml@main
+    with:
+      composer_script: ci
+```
+
+The consumer defines its own `scripts.ci` in `composer.json`. The input is one
+script name, not shell source or a command with arguments. Composer runs the
+script defined by that repository; normal Composer install hooks still execute.
+Call this workflow only for code you intend to run in the caller's CI context.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| `composer_script` | `test` | Composer script name |
+| `php_versions` | `["8.4"]` | JSON array for the PHP matrix |
+| `node_version` | empty | Skip Node setup/build unless supplied |
+| `github_app_id` | empty | Optional GitHub App ID |
+
+When no App credentials are supplied, the workflow uses the caller's built-in,
+repository-scoped `GITHUB_TOKEN` for Composer authentication. This does not grant
+access to private dependencies in other repositories. It needs no stored secret
+or additional App installation.
+
+For private dependencies, retain the existing App-authenticated call:
+
+```yaml
+jobs:
+  test:
+    uses: tonyputi/.github/.github/workflows/test-php-app.yml@main
+    with:
+      github_app_id: ${{ vars.GH_APP_ID }}
+    secrets:
+      github_app_private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+```
+
+Provide the App ID and private key together, or omit both. An incomplete pair
+fails without printing credential values. A configured App authentication failure
+stops the job; it does not fall back to `GITHUB_TOKEN`. Optional Flux and Nova
+secrets, PHP extensions, browser installation and timeout inputs are unchanged;
+see the workflow for their full interface.
+
+This change does not alter authentication in release/deploy workflows or the
+shared Composer action. For controlled adoption, replace `@main` with the reviewed
+shared commit SHA. Internal actions still reference `@main`; pinning this workflow
+alone does not pin every transitive action.
+
+Workflow regression checks run with `node --test tests/*.test.cjs`. They exercise
+the actual credential-validation and Composer-dispatch shell from the workflow,
+including incomplete credentials, literal argument forwarding and failure status.
+
+---
+
 ### Dependabot Auto-Merge
 
 Opts Dependabot PRs into native squash auto-merge after a successful PR CI run.
