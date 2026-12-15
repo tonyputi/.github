@@ -3,8 +3,8 @@ name: Dependabot Auto-Merge
 on:
   workflow_call:
     inputs:
-      github_app_id:
-        description: 'GitHub App ID'
+      github_app_client_id:
+        description: 'GitHub App client ID'
         required: true
         type: string
     secrets:
@@ -51,7 +51,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ inputs.github_app_id }}
+          client-id: ${{ inputs.github_app_client_id }}
           private-key: ${{ secrets.github_app_private_key }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}

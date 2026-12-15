@@ -122,16 +122,16 @@ jobs:
   auto-merge:
     uses: tonyputi/.github/.github/workflows/auto-merge.yml@<reviewed-commit-sha>
     with:
-      github_app_id: ${{ vars.GH_APP_ID }}
+      github_app_client_id: ${{ vars.GH_APP_CLIENT_ID }}
     secrets:
       github_app_private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
 ```
 
-`github_app_id` (string input) and `github_app_private_key` (secret) are required,
-using the same interface as the release workflow. Configure them in the **caller**:
-secrets stored in `tonyputi/.github` do not propagate. The App must be installed on
-the caller with Contents and Pull requests write permissions; its temporary token
-is restricted to that repository and those permissions. Do not give it a ruleset
+Both Dependabot workflows require the `github_app_client_id` input and the
+`github_app_private_key` secret. Configure `GH_APP_CLIENT_ID` and the secret in the
+**caller**: secrets stored in `tonyputi/.github` do not propagate. The App must be
+installed on the caller with Contents and Pull requests write permissions; its
+temporary token is restricted to that repository and those permissions. Do not give it a ruleset
 bypass. An App token, rather than `GITHUB_TOKEN`, lets merges trigger the normal
 [push/release workflows](https://docs.github.com/en/actions/concepts/security/github_token).
 
@@ -196,10 +196,14 @@ jobs:
   update-branches:
     uses: tonyputi/.github/.github/workflows/update-dependabot-branches.yml@<reviewed-commit-sha>
     with:
-      github_app_id: ${{ vars.GH_APP_ID }}
+      github_app_client_id: ${{ vars.GH_APP_CLIENT_ID }}
     secrets:
       github_app_private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
 ```
+
+When repinning either Dependabot workflow from a version that uses `github_app_id`,
+replace it with `github_app_client_id` in the same change. The existing auto-merge
+caller in this repository uses the old input until its pin is updated.
 
 The reusable accepts only default-branch pushes (not tags, deletions or PR-head
 pushes), scheduled recovery, and manual dispatch. The broad branch trigger follows
