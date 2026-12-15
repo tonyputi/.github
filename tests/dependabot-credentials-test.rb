@@ -7,22 +7,25 @@ class DependabotCredentialsTest < Minitest::Test
     YAML.load_file(File.join(__dir__, '..', '.github', 'workflows', name))
   end
 
-  def test_token_paths_and_permissions
+  def test_client_id_only_and_token_permissions
     %w[auto-merge.yml update-dependabot-branches.yml].each do |name|
-      job = workflow(name)['jobs'].values.first
-      client = job['steps'].find { |step| step['id'] == 'app-token-client' }
-      legacy = job['steps'].find { |step| step['id'] == 'app-token-legacy' }
+      reusable = workflow(name)
+      inputs = (reusable['on'] || reusable[true])['workflow_call']['inputs']
+      assert_equal ['github_app_client_id'], inputs.keys
+      assert_equal true, inputs['github_app_client_id']['required']
 
-      assert_includes client['if'], "inputs.github_app_client_id != ''"
-      assert_includes legacy['if'], "inputs.github_app_client_id == ''"
-      assert_equal '${{ inputs.github_app_client_id }}', client['with']['client-id']
-      assert_equal '${{ inputs.github_app_id }}', legacy['with']['app-id']
-      refute client['with'].key?('app-id')
-      refute legacy['with'].key?('client-id')
-      assert_equal client['uses'], legacy['uses']
-      assert_equal client['with'].reject { |key, _| key == 'client-id' },
-                   legacy['with'].reject { |key, _| key == 'app-id' }
-      assert_includes job['steps'].to_s, 'steps.app-token-client.outputs.token || steps.app-token-legacy.outputs.token'
+      steps = reusable['jobs'].values.first['steps']
+      tokens = steps.select { |step| step['uses'].to_s.start_with?('actions/create-github-app-token@') }
+      assert_equal 1, tokens.size
+      options = tokens.first['with']
+      assert_equal '${{ inputs.github_app_client_id }}', options['client-id']
+      refute options.key?('app-id')
+      permissions = { 'permission-contents' => 'write', 'permission-pull-requests' => 'write' }
+      if name == 'update-dependabot-branches.yml'
+        permissions.merge!('permission-checks' => 'read', 'permission-statuses' => 'read')
+      end
+      assert_equal permissions, options.select { |key, _| key.start_with?('permission-') }
+      assert_includes steps.to_s, 'steps.app-token.outputs.token'
     end
   end
 
@@ -30,15 +33,12 @@ class DependabotCredentialsTest < Minitest::Test
     steps = workflow('update-dependabot-branches.yml')['jobs']['update-branches']['steps']
     validation = steps.find { |step| step['name'] == 'Validate credentials' }['run']
     [
-      ['client', '', 'key', true],
-      ['', '123', 'key', true],
-      ['client', '123', 'key', true],
-      ['', '', 'key', false],
-      ['client', '', '', false],
-      ['', '123', '', false]
-    ].each do |client, id, key, expected|
-      _, _, status = Open3.capture3({ 'APP_CLIENT_ID' => client, 'APP_ID' => id, 'APP_KEY' => key }, 'bash', '-c', validation)
-      assert_equal expected, status.success?, "client=#{client.inspect}, id=#{id.inspect}, key present=#{!key.empty?}"
+      ['client', 'key', true],
+      ['', 'key', false],
+      ['client', '', false]
+    ].each do |client, key, expected|
+      _, _, status = Open3.capture3({ 'APP_CLIENT_ID' => client, 'APP_ID' => '123', 'APP_KEY' => key }, 'bash', '-c', validation)
+      assert_equal expected, status.success?, "client=#{client.inspect}, key present=#{!key.empty?}"
     end
   end
 end

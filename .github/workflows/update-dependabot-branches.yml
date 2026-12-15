@@ -5,11 +5,7 @@ on:
     inputs:
       github_app_client_id:
         description: 'GitHub App client ID'
-        required: false
-        type: string
-      github_app_id:
-        description: 'Legacy numeric GitHub App ID'
-        required: false
+        required: true
         type: string
     secrets:
       github_app_private_key:
@@ -37,11 +33,10 @@ jobs:
         shell: bash
         env:
           APP_CLIENT_ID: ${{ inputs.github_app_client_id }}
-          APP_ID: ${{ inputs.github_app_id }}
           APP_KEY: ${{ secrets.github_app_private_key }}
         run: |
-          if [[ ( -z "$APP_CLIENT_ID" && -z "$APP_ID" ) || -z "$APP_KEY" ]]; then
-            echo '::error::The caller must supply a GitHub App client ID or App ID and private key.'
+          if [[ -z "$APP_CLIENT_ID" || -z "$APP_KEY" ]]; then
+            echo '::error::The caller must supply the GitHub App client ID and private key.'
             exit 1
           fi
 
@@ -52,9 +47,8 @@ jobs:
             'https://raw.githubusercontent.com/tonyputi/.github/202126a0b60ffbb9a3a6e27e51ada39c03d278aa/scripts/update-dependabot-branches.js' \
             --output "$RUNNER_TEMP/update-dependabot-branches.js"
 
-      - name: Create a repository-scoped App token with client ID
-        if: inputs.github_app_client_id != ''
-        id: app-token-client
+      - name: Create a repository-scoped App token
+        id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ inputs.github_app_client_id }}
@@ -66,24 +60,10 @@ jobs:
           permission-checks: read
           permission-statuses: read
 
-      - name: Create a repository-scoped App token with legacy App ID
-        if: inputs.github_app_client_id == ''
-        id: app-token-legacy
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          app-id: ${{ inputs.github_app_id }}
-          private-key: ${{ secrets.github_app_private_key }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-          permission-pull-requests: write
-          permission-checks: read
-          permission-statuses: read
-
       - name: Update eligible branches serially
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          github-token: ${{ steps.app-token-client.outputs.token || steps.app-token-legacy.outputs.token }}
+          github-token: ${{ steps.app-token.outputs.token }}
           retries: 0
           script: |
             const updateBranches = require(`${process.env.RUNNER_TEMP}/update-dependabot-branches.js`);
