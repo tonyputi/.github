@@ -3,9 +3,13 @@ name: Dependabot Auto-Merge
 on:
   workflow_call:
     inputs:
+      github_app_client_id:
+        description: 'GitHub App client ID'
+        required: false
+        type: string
       github_app_id:
-        description: 'GitHub App ID'
-        required: true
+        description: 'Legacy numeric GitHub App ID'
+        required: false
         type: string
     secrets:
       github_app_private_key:
@@ -46,9 +50,21 @@ jobs:
               ) | .number')
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
-      - name: Create a repository-scoped App token
-        if: steps.pr.outputs.number != ''
-        id: app-token
+      - name: Create a repository-scoped App token with client ID
+        if: steps.pr.outputs.number != '' && inputs.github_app_client_id != ''
+        id: app-token-client
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ inputs.github_app_client_id }}
+          private-key: ${{ secrets.github_app_private_key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create a repository-scoped App token with legacy App ID
+        if: steps.pr.outputs.number != '' && inputs.github_app_client_id == ''
+        id: app-token-legacy
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ inputs.github_app_id }}
@@ -61,7 +77,7 @@ jobs:
       - name: Enable native squash auto-merge
         if: steps.pr.outputs.number != ''
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token-client.outputs.token || steps.app-token-legacy.outputs.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
