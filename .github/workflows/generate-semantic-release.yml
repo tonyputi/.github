@@ -3,9 +3,13 @@ name: Generate Semantic Release
 on:
   workflow_call:
     inputs:
+      github_app_client_id:
+        description: 'GitHub App client ID'
+        required: false
+        type: string
       github_app_id:
-        description: 'GitHub App ID'
-        required: true
+        description: 'GitHub App ID (legacy)'
+        required: false
         type: string
       php_version:
         description: 'PHP version to use for Composer commands during release (e.g. version bump in release.config exec plugin)'
@@ -51,6 +55,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
+          client-id: ${{ inputs.github_app_client_id }}
           app-id: ${{ inputs.github_app_id }}
           private-key: ${{ secrets.github_app_private_key }}
           owner: ${{ github.repository_owner }}

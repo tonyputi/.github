@@ -62,7 +62,7 @@ jobs:
   release:
     uses: tonyputi/.github/.github/workflows/generate-semantic-release.yml@main
     with:
-      github_app_id: ${{ vars.GH_APP_ID }}
+      github_app_client_id: ${{ vars.GH_APP_CLIENT_ID }}
     secrets:
       github_app_private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
 ```
@@ -71,9 +71,12 @@ jobs:
 
 **Inputs:**
 
-| Input            | Required | Description          |
-| ---------------- | -------- | -------------------- |
-| `github_app_id`  | Yes      | GitHub App ID        |
+| Input                  | Required | Description                |
+| ---------------------- | -------- | -------------------------- |
+| `github_app_client_id` | No       | GitHub App client ID       |
+| `github_app_id`        | No       | Legacy GitHub App ID       |
+
+Provide at least one non-empty ID. If both are supplied, the client ID takes precedence.
 
 **Secrets:**
 
