@@ -254,6 +254,32 @@ repeated events and native auto-merge after valid checks and human review.
 
 ---
 
+### Deploy Laravel Application
+
+Deploys the caller's Laravel application through the existing SCP + SSH release
+flow. Deployment triggers, environment protection, permissions, and required SSH
+credentials are unchanged.
+
+```yaml
+jobs:
+  deploy:
+    uses: tonyputi/.github/.github/workflows/deploy-laravel-app.yml@main
+    with:
+      environment: production
+      github_app_client_id: ${{ vars.GH_APP_CLIENT_ID }}
+    secrets:
+      github_app_private_key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+      server_ssh_key: ${{ secrets.SERVER_SSH_KEY }}
+```
+
+`github_app_client_id` is preferred. Existing callers can continue using
+`github_app_id`; if both are supplied, the client ID is used. One non-empty ID,
+the App private key, and the server SSH key are required. The token action rejects
+missing App credentials before checkout; deployment still requires the SSH key for
+its upload and remote execution steps. There is no unauthenticated fallback.
+
+---
+
 ### Scan IaC
 
 Security scanning for Infrastructure-as-Code using Checkov.
