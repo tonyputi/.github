@@ -280,6 +280,16 @@ its upload and remote execution steps. There is no unauthenticated fallback.
 
 ---
 
+### Test PHP App Authentication
+
+`test-php-app.yml` accepts the preferred `github_app_client_id` input and keeps
+`github_app_id` for existing callers. If both are supplied, the client ID wins.
+The App private key remains required, and the token action rejects an empty ID
+before Composer authentication. This bridge does not change PHP setup or test
+commands and does not fall back to `GITHUB_TOKEN`.
+
+---
+
 ### Scan IaC
 
 Security scanning for Infrastructure-as-Code using Checkov.
