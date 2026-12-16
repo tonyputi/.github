@@ -73,10 +73,9 @@ jobs:
 
 | Input                  | Required | Description                |
 | ---------------------- | -------- | -------------------------- |
-| `github_app_client_id` | No       | GitHub App client ID       |
-| `github_app_id`        | No       | Legacy GitHub App ID       |
+| `github_app_client_id` | Yes      | GitHub App client ID       |
 
-Provide at least one non-empty ID. If both are supplied, the client ID takes precedence.
+Provide a non-empty client ID.
 
 **Secrets:**
 
