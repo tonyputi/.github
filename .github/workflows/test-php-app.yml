@@ -5,6 +5,11 @@ name: Test PHP Application
 on:
   workflow_call:
     inputs:
+      composer_script:
+        description: 'Composer script to run (script name, not a shell command)'
+        required: false
+        type: string
+        default: 'test'
       php_versions:
         description: 'PHP versions to test (JSON array)'
         required: false
@@ -30,13 +35,14 @@ on:
         type: number
         default: 10
       github_app_id:
-        description: 'GitHub App ID'
-        required: true
+        description: 'GitHub App ID (omit with private key to use GITHUB_TOKEN)'
+        required: false
         type: string
+        default: ''
     secrets:
       github_app_private_key:
-        description: 'GitHub App private key (PEM)'
-        required: true
+        description: 'GitHub App private key (PEM); required when App ID is set'
+        required: false
       flux_username:
         description: 'Flux Pro account email (fluxui.dev). Only needed if the project uses Flux Pro.'
         required: false
@@ -72,8 +78,8 @@ jobs:
         run: |
           JQ_QUERY='.require["laravel/framework"] // .require["laravel/lumen-framework"]'
           IS_LARAVEL=$(jq -e "$JQ_QUERY" composer.json >/dev/null 2>&1 && echo true || echo false)
-          echo "is_laravel=$IS_LARAVEL" >> $GITHUB_OUTPUT
-          echo "has_node=$([ -f package.json ] && echo true || echo false)" >> $GITHUB_OUTPUT
+          echo "is_laravel=$IS_LARAVEL" >> "$GITHUB_OUTPUT"
+          echo "has_node=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -89,8 +95,19 @@ jobs:
         with:
           node_version: ${{ inputs.node_version }}
 
+      - name: Validate GitHub App credentials
+        env:
+          GH_APP_ID: ${{ inputs.github_app_id }}
+          GH_APP_PRIVATE_KEY: ${{ secrets.github_app_private_key }}
+        run: |
+          if [[ -n "$GH_APP_ID" && -z "$GH_APP_PRIVATE_KEY" || -z "$GH_APP_ID" && -n "$GH_APP_PRIVATE_KEY" ]]; then
+            echo '::error::Provide both github_app_id and github_app_private_key, or neither.'
+            exit 1
+          fi
+
       - name: Generate GitHub App token
         id: app-token
+        if: inputs.github_app_id != ''
         uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ inputs.github_app_id }}
@@ -118,7 +135,7 @@ jobs:
       - name: Setup Composer
         uses: tonyputi/.github/actions/setup/composer@main
         with:
-          github_token: ${{ steps.app-token.outputs.token }}
+          github_token: ${{ steps.app-token.outputs.token || github.token }}
           php_version: ${{ matrix.php_version }}
 
       - name: Copy Environment File
@@ -137,10 +154,11 @@ jobs:
         if: inputs.install_playwright && steps.detect.outputs.has_node == 'true' && inputs.node_version != ''
         run: npx playwright install --with-deps chromium
 
-      - name: Run tests
+      - name: Run Composer script
         env:
           XDEBUG_MODE: coverage
-        run: composer test
+          COMPOSER_SCRIPT: ${{ inputs.composer_script }}
+        run: composer run-script -- "$COMPOSER_SCRIPT"
 
       - name: Summary
         if: always()
@@ -153,8 +171,8 @@ jobs:
             STATUS="Failed"
           fi
 
-          cat >> $GITHUB_STEP_SUMMARY << EOF
-          ### $ICON Tests $STATUS
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
+          ### $ICON Composer Script $STATUS
 
           | Field        | Value                                                                                  |
           |--------------|----------------------------------------------------------------------------------------|
