@@ -3,8 +3,8 @@ name: Update Dependabot Branches
 on:
   workflow_call:
     inputs:
-      github_app_id:
-        description: 'GitHub App ID'
+      github_app_client_id:
+        description: 'GitHub App client ID'
         required: true
         type: string
     secrets:
@@ -32,11 +32,11 @@ jobs:
       - name: Validate credentials
         shell: bash
         env:
-          APP_ID: ${{ inputs.github_app_id }}
+          APP_CLIENT_ID: ${{ inputs.github_app_client_id }}
           APP_KEY: ${{ secrets.github_app_private_key }}
         run: |
-          if [[ -z "$APP_ID" || -z "$APP_KEY" ]]; then
-            echo '::error::The caller must supply the GitHub App ID and private key.'
+          if [[ -z "$APP_CLIENT_ID" || -z "$APP_KEY" ]]; then
+            echo '::error::The caller must supply the GitHub App client ID and private key.'
             exit 1
           fi
 
@@ -51,7 +51,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ inputs.github_app_id }}
+          client-id: ${{ inputs.github_app_client_id }}
           private-key: ${{ secrets.github_app_private_key }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
