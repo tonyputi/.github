@@ -204,8 +204,7 @@ jobs:
 ```
 
 When repinning either Dependabot workflow from a version that uses `github_app_id`,
-replace it with `github_app_client_id` in the same change. The existing auto-merge
-caller in this repository uses the old input until its pin is updated.
+replace it with `github_app_client_id` in the same change.
 
 The reusable accepts only default-branch pushes (not tags, deletions or PR-head
 pushes), scheduled recovery, and manual dispatch. The broad branch trigger follows
