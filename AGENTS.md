@@ -53,9 +53,9 @@ The privileged updater downloads `scripts/update-dependabot-branches.js` from a 
 
 ### GitHub App Authentication
 Semantic release uses a GitHub App (not PAT) for token generation:
-- Input: `github_app_id` (variable `GH_APP_ID`)
+- Input: `github_app_client_id` (variable `GH_APP_CLIENT_ID`)
 - Secret: `github_app_private_key` (secret `GH_APP_PRIVATE_KEY`)
-- Action: `actions/create-github-app-token@v1`
+- Action: `actions/create-github-app-token@v3`
 
 ## Common Commands
 
