@@ -272,21 +272,18 @@ jobs:
       server_ssh_key: ${{ secrets.SERVER_SSH_KEY }}
 ```
 
-`github_app_client_id` is preferred. Existing callers can continue using
-`github_app_id`; if both are supplied, the client ID is used. One non-empty ID,
-the App private key, and the server SSH key are required. The token action rejects
-missing App credentials before checkout; deployment still requires the SSH key for
-its upload and remote execution steps. There is no unauthenticated fallback.
+A non-empty `github_app_client_id`, the App private key, and the server SSH key
+are required. The token action rejects missing App credentials before checkout;
+deployment still requires the SSH key for its upload and remote execution steps.
+There is no unauthenticated fallback.
 
 ---
 
 ### Test PHP App Authentication
 
-`test-php-app.yml` accepts the preferred `github_app_client_id` input and keeps
-`github_app_id` for existing callers. If both are supplied, the client ID wins.
-The App private key remains required, and the token action rejects an empty ID
-before Composer authentication. This bridge does not change PHP setup or test
-commands and does not fall back to `GITHUB_TOKEN`.
+`test-php-app.yml` requires a non-empty `github_app_client_id` and the App private
+key. The token action rejects an empty ID before Composer authentication. The
+workflow does not fall back to `GITHUB_TOKEN`.
 
 ---
 
